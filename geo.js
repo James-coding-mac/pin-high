@@ -209,6 +209,24 @@
     const adj = holes.reduce((s, h, i) => s + Math.min(gross[i], ch == null ? h.par + 5 : h.par + 2 + shotsOn(Math.round(ch), h.si)), 0);
     return Math.round((113 / slope) * (adj - rating) * 10) / 10;
   }
+  /* Handicap history, oldest round first. r = {holes:[{n,par,si}], gross:[number|null], rating, slope, par18}.
+     Follows WHS 2024: 18 holes, a full nine, or 10-17 holes count; the holes not played are filled with an
+     expected score (about 0.52 x index + 1.2 per nine). Anything shorter is for stats only. */
+  function whs(rounds) {
+    const diffs = [], out = [];
+    for (const r of rounds) {
+      const before = whsIndex(diffs.slice(-20).reverse()), pl = r.holes.map((h, i) => ({ h, g: r.gross[i] })).filter(x => x.g), k = pl.length, o = { diff: null, before, after: before, count: diffs.length };
+      out.push(o);
+      const nine = k === 9 && (pl.every(x => x.h.n <= 9) || pl.every(x => x.h.n > 9));
+      if (!r.rating || !r.slope || !r.par18 || !(k === 18 || nine || k >= 10) || k < 18 && before == null) continue;
+      const ch = before == null ? null : Math.round(courseHcp(before, r.slope, r.rating, r.par18));
+      const adj = pl.reduce((s, x) => s + Math.min(x.g, ch == null ? x.h.par + 5 : x.h.par + 2 + shotsOn(ch, x.h.si)), 0), r1 = v => Math.round(v * 10) / 10;
+      const cr = k === 18 ? r.rating : r.rating * pl.reduce((s, x) => s + x.h.par, 0) / r.par18;
+      let d = r1(113 / r.slope * (adj - cr)); if (k < 18) d = r1(d + (18 - k) / 9 * (.52 * before + 1.197));
+      diffs.push(d); o.diff = d; o.after = whsIndex(diffs.slice(-20).reverse()); o.count = diffs.length;
+    }
+    return { rounds: out, index: whsIndex(diffs.slice(-20).reverse()), count: diffs.length };
+  }
   // Match play between two net score lists. Returns holes up for the first player.
   function match(a, b) {
     let up = 0, played = 0; const n = a.length;
@@ -241,6 +259,6 @@
     }).filter(Boolean).sort((a, b) => a[1] - b[1] || a[0][1].localeCompare(b[0][1])).slice(0, 25).map(x => x[0]);
   }
 
-  const api = { guessPar, plain, findCourses, YD, dist, bearing, offset, toXY, fromXY, centroid, inside, along, lineLength, pointAt, densify, fmb, hazards, playsLike, rings, parseOSM, courseHcp, shotsOn, stableford, whsIndex, differential, match, skins };
+  const api = { guessPar, plain, findCourses, YD, dist, bearing, offset, toXY, fromXY, centroid, inside, along, lineLength, pointAt, densify, fmb, hazards, playsLike, rings, parseOSM, courseHcp, shotsOn, stableford, whsIndex, differential, whs, match, skins };
   if (typeof module !== 'undefined') module.exports = api; else root.Geo = api;
 })(this);

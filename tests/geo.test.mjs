@@ -12,3 +12,8 @@ test('differential caps at net double bogey', () => { const h = Array.from({ len
 test('match and skins', () => { A.deepEqual(G.match([3,3,3,3,4], [4,4,4,4,4].slice()), { up: 3, left: 2, done: true }); A.deepEqual(G.skins([[4,3,4], [4,4,3]]), { won: [2, 1], carry: 0 }); });
 test('multipolygon pieces join', () => { const r = ring(O, 50); A.equal(G.rings([r.slice(0, 20), r.slice(19).reverse()])[0].length, 37); });
 test('course search', () => { const L = [['w1', 'Royal St George’s Golf Club', 0, 0, 18], ['w2', 'Hatfield London', 0, 0, 0]]; A.equal(G.findCourses(L, 'royal st georges golf club')[0][0], 'w1'); A.equal(G.findCourses(L, 'golf').length, 0); });
+test('WHS history: short rounds wait for an index, nines and part rounds get filled in', () => {
+  const H = Array.from({ length: 18 }, (_, i) => ({ n: i + 1, par: 4, si: i + 1 })), full = g => ({ holes: H, gross: H.map(() => g), rating: 72, slope: 113, par18: 72 }), part = (f, g) => ({ ...full(g), gross: H.map(h => f(h.n) ? g : null) });
+  const w = G.whs([part(n => n < 10, 5), full(5), full(5), full(5), part(n => n < 10, 5), part(n => n < 13, 5), part(n => n < 6, 5)]).rounds;
+  A.equal(w[0].diff, null); A.equal(w[3].after, 16); A.equal(w[4].diff, 18.5); near(w[5].diff, 12 + 6 / 9 * (.52 * w[5].before + 1.197), .06); A.equal(w[6].diff, null);
+});

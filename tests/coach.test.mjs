@@ -1,0 +1,7 @@
+import test from 'node:test'; import A from 'node:assert/strict'; import { createRequire } from 'module'; const C = createRequire(import.meta.url)('../coach.js');
+const rd = (id, over, putts, x = {}) => ({ id, t: +id, cid: 'a', name: 'Test', diff: 20, before: 20, after: 20, count: 9, h: over.map((o, i) => ({ n: i + 1, par: 4, si: i + 1, g: 4 + o, p: putts ? putts[i] : null, f: null, pen: null })), ...x });
+const base = Array(18).fill(1), two = Array(18).fill(2);
+test('report names the triples and what they cost', () => { const o = base.slice(); o[4] = 4; o[9] = 3; const r = C.report(rd('2', o, two, { diff: 24 }), [rd('1', base, two)]); A.match(r.bad.join(), /2 holes at triple bogey or worse \(5 and 10\) cost 7 of your 23/); A.match(r.next, /would have saved 3/); A.match(r.headline, /toughest/); });
+test('no putts means no putting claims', () => { const r = C.report(rd('2', base, null), []); A.equal(r.split, undefined); A.match(r.gap, /No putts/); A.ok(!/three-putt/i.test(r.good.join() + r.bad.join())); });
+test('plan ranks by shots and flags missing data', () => { const p = two.slice(); p[0] = p[1] = p[2] = 3; const pl = C.plan([1, 2, 3].map(i => rd(String(i), base, p))); A.equal(pl.items[0].k, 'putt'); A.equal(C.r1(pl.items[0].save), 3); A.ok(pl.gaps.includes('fairways')); });
+test('problem holes need three plays', () => { const o = base.slice(); o[7] = 3; A.equal(C.problems([1, 2].map(i => rd(String(i), o, two))).length, 0); A.equal(C.problems([1, 2, 3].map(i => rd(String(i), o, two)))[0].n, 8); });
