@@ -2,7 +2,7 @@ name: Build golf course maps
 on:
   workflow_dispatch:
   push:
-    paths: ['build/**']
+    paths: ['build/**', '.github/workflows/golf-courses.yml']
 permissions:
   contents: write
 concurrency: golf-courses
@@ -13,21 +13,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - run: echo "month=$(date +%Y-%m)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        id: osm
+        with: { path: /tmp/osm, key: "osm3-${{ env.month }}" }
       - name: Download and filter OpenStreetMap
+        if: steps.osm.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/osm && cd /tmp/osm
           for r in great-britain ireland-and-northern-ireland; do
-            curl -fsSL --retry 3 -o in.pbf https://download.geofabrik.de/europe/$r-latest.osm.pbf
-            osmium tags-filter -O -o golf.pbf in.pbf nwr/leisure=golf_course nwr/golf
-            osmium tags-filter -O -o scene.pbf in.pbf wr/natural=water,wood wr/landuse=forest w/waterway
-            osmium export -O -u type_id --geometry-types=linestring,polygon -f geojsonseq -o golf-$r.geojsonseq golf.pbf
-            osmium export -O -u type_id --geometry-types=linestring,polygon -f geojsonseq -o scene-$r.geojsonseq scene.pbf
-            rm in.pbf
+            curl -fsSL --retry 3 -o /tmp/in.pbf https://download.geofabrik.de/europe/$r-latest.osm.pbf
+            osmium tags-filter -O -o /tmp/golf.pbf /tmp/in.pbf nwr/leisure=golf_course nwr/golf nwr/club=golf nwr/sport=golf n/place=city,town,village
+            osmium tags-filter -O -o /tmp/scene.pbf /tmp/in.pbf wr/natural=water,wood wr/landuse=forest w/waterway
+            osmium export -O -u type_id -f geojsonseq -o golf-$r.geojsonseq /tmp/golf.pbf
+            osmium export -O -u type_id --geometry-types=linestring,polygon -f geojsonseq -o scene-$r.geojsonseq /tmp/scene.pbf
           done
-      - run: node build/build.mjs uk /tmp/osm/golf-*.geojsonseq -- /tmp/osm/scene-*.geojsonseq
       - run: |
+          if [ -f build/export-raw ]; then
+            mkdir /tmp/raw && cd /tmp/raw && git init -qb raw && gzip -9c /tmp/osm/golf-*.geojsonseq > golf.gz && split -b 45M golf.gz golf.gz. && rm golf.gz
+            git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git add . && git commit -qm raw && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" raw
+          fi
+      - if: hashFiles('build/export-raw') == ''
+        run: |
+          node build/build.mjs uk /tmp/osm/golf-*.geojsonseq -- /tmp/osm/scene-*.geojsonseq
           test $(node -p "require('./uk/stats.json').courses") -gt 2000
-          du -sh uk
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add uk && git diff --cached --quiet || (git commit -qm "Update golf course maps" && git pull -q --rebase && git push -q)
+          git add -A uk && git diff --cached --quiet || (git commit -qm "Update golf course maps" && git pull -q --rebase && git push -q)
