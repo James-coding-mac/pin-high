@@ -87,9 +87,10 @@
     const me = along(hole.line, from).at, total = lineLength(hole.line), out = [];
     for (const f of feats) {
       if (f.k !== 'bunker' && f.k !== 'water' && f.k !== 'stream') continue;
-      const reach = f.k === 'bunker' ? 42 : 32;
-      const near = densify(f.g, 4).map(p => ({ p, a: along(hole.line, p) })).filter(o => o.a.off < reach && o.a.at > me + 5);
-      if (!near.length) continue;
+      const all = densify(f.g, 4).map(p => ({ p, a: along(hole.line, p) })).filter(o => o.a.at > me + 5);
+      // A bunker counts whole once any of it is in range; long water only where it crosses the hole.
+      const close = all.filter(o => o.a.off < 34), near = f.k === 'bunker' ? all : close;
+      if (!close.length) continue;
       const ds = near.map(o => dist(from, o.p)), offs = near.map(o => o.a.off * o.a.side);
       const l = Math.min(...offs), r = Math.max(...offs), at = near.reduce((s, o) => s + o.a.at, 0) / near.length;
       out.push({

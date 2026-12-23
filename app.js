@@ -298,7 +298,7 @@ function draw() {
       cad = `<button class="cad" data-a="why"><span class="c">${c ? esc(c.n) : '–'}</span><span class="soft"><b style="color:var(--ink)">${U(gd)} plays ${U(pl.total)}</b> ${tg ? 'to target' : 'to the pin'}<br>${bits || 'No adjustment'}</span></button>`;
     }
     const z = G.hazards(o.p, h, course().feats).slice(0, 3);
-    if (z.length && !greenView) hz = `<div class="haz" aria-label="Hazards ahead">${z.map(q => `<div><span class="${q.k === 'bunker' ? 's' : 'w'}">${q.k === 'bunker' ? 'Bunker' : q.k === 'water' ? 'Water' : 'Stream'}</span> ${q.side}<br><b>${U(q.to)}–${U(q.carry)}</b></div>`).join('')}</div>`;
+    if (z.length && !greenView) hz = `<div class="haz" aria-label="Hazards ahead">${z.map(q => `<div><span class="${q.k === 'bunker' ? 's' : 'w'}">${q.k === 'bunker' ? 'Bunker' : q.k === 'water' ? 'Water' : 'Stream'}</span> ${q.side}<br><b>${q.carry - q.to < 2 ? U(q.to) : U(q.to) + '–' + U(q.carry)}</b></div>`).join('')}</div>`;
   }
   const t = l.track;
   $('#hud').innerHTML = `<div class="hole"><button class="nav" data-a="prev" aria-label="Previous hole">${ic('l')}</button><button class="mid" data-a="holes"><span class="n">${i.n}</span><span class="i"><b>Par ${i.par}</b> &nbsp;${i.y ? uy(i.y) + ' ' + un() : ''}<br>Index ${i.si}${given(0, l.h) ? `, ${given(0, l.h) > 0 ? '+' : ''}${given(0, l.h)} shot${Math.abs(given(0, l.h)) > 1 ? 's' : ''}` : ''}</span></button><button class="nav" data-a="next" aria-label="Next hole">${ic('r')}</button></div>

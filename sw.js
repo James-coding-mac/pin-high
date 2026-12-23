@@ -1,5 +1,5 @@
 /* Pin High offline support. Bump V whenever any app file changes. */
-const V = 'v2', SHELL = 'ph-shell-' + V, TILES = 'ph-tiles', MAX = 1500;
+const V = 'v3', SHELL = 'ph-shell-' + V, TILES = 'ph-tiles', MAX = 1500;
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'geo.js', 'seed.js', 'maplibre-gl.js', 'maplibre-gl.css', 'manifest.json', 'uk/index.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const fill = () => caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))));
 self.addEventListener('install', e => e.waitUntil(fill().then(() => self.skipWaiting())));
