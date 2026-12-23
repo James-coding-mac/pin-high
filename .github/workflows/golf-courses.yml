@@ -1,0 +1,33 @@
+name: Build golf course maps
+on:
+  workflow_dispatch:
+  push:
+    paths: ['build/**']
+permissions:
+  contents: write
+concurrency: golf-courses
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - name: Download and filter OpenStreetMap
+        run: |
+          mkdir -p /tmp/osm && cd /tmp/osm
+          for r in great-britain ireland-and-northern-ireland; do
+            curl -fsSL --retry 3 -o in.pbf https://download.geofabrik.de/europe/$r-latest.osm.pbf
+            osmium tags-filter -O -o golf.pbf in.pbf nwr/leisure=golf_course nwr/golf
+            osmium tags-filter -O -o scene.pbf in.pbf wr/natural=water,wood wr/landuse=forest w/waterway
+            osmium export -O -u type_id --geometry-types=linestring,polygon -f geojsonseq -o golf-$r.geojsonseq golf.pbf
+            osmium export -O -u type_id --geometry-types=linestring,polygon -f geojsonseq -o scene-$r.geojsonseq scene.pbf
+            rm in.pbf
+          done
+      - run: node build/build.mjs uk /tmp/osm/golf-*.geojsonseq -- /tmp/osm/scene-*.geojsonseq
+      - run: |
+          test $(node -p "require('./uk/stats.json').courses") -gt 2000
+          du -sh uk
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add uk && git diff --cached --quiet || (git commit -qm "Update golf course maps" && git pull -q --rebase && git push -q)
