@@ -234,7 +234,10 @@
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').replace(/&/g, ' ').replace(/\b(golf|club|course|the|links|and|gc)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   function findCourses(list, q) {
     const w = plain(q).split(' ').filter(Boolean); if (!w.length) return [];
-    return list.map(c => { const n = ' ' + plain(c[1]); const ok = w.every(x => n.includes(x)); return ok ? [c, (n.startsWith(' ' + w[0]) ? 0 : n.includes(' ' + w[0]) ? 1 : 2) - (c[4] ? .5 : 0)] : null; }).filter(Boolean).sort((a, b) => a[1] - b[1] || a[0][1].localeCompare(b[0][1])).slice(0, 20).map(x => x[0]);
+    return list.map(c => {
+      const n = ' ' + plain(c[1]), all = n + ' ' + plain((c[5] || '') + ' ' + (c[6] || '')); if (!w.every(x => all.includes(' ' + x)) && !w.every(x => n.includes(x))) return null;
+      return [c, (w.every(x => n.includes(' ' + x)) ? 0 : w.some(x => n.includes(' ' + x)) ? 1 : 2) + (n.startsWith(' ' + w[0]) ? 0 : .5) - (c[4] ? .3 : 0)];
+    }).filter(Boolean).sort((a, b) => a[1] - b[1] || a[0][1].localeCompare(b[0][1])).slice(0, 25).map(x => x[0]);
   }
 
   const api = { guessPar, plain, findCourses, YD, dist, bearing, offset, toXY, fromXY, centroid, inside, along, lineLength, pointAt, densify, fmb, hazards, playsLike, rings, parseOSM, courseHcp, shotsOn, stableford, whsIndex, differential, match, skins };

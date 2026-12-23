@@ -60,10 +60,10 @@ async function getJSON(url, opt = {}, ms = 30000) {
   try { const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
 }
 const overpass = q => getJSON('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-// Every UK and Irish course in OpenStreetMap, packaged by build/build.mjs: [id, name, lon, lat, holes mapped]
+// Every UK and Irish course in OpenStreetMap, packaged by build/build.mjs: [id, name, lon, lat, holes mapped, nearest town, other names]
 let UK = null;
 const loadUK = () => UK ? Promise.resolve(UK) : getJSON('uk/index.json').then(j => (UK = j)).catch(() => null);
-const fromUK = (c, d) => ({ id: c[0], name: c[1], at: [c[2], c[3]], bbox: [c[3] - .012, c[2] - .02, c[3] + .012, c[2] + .02], sub: (d != null ? (d / 1609.34).toFixed(1) + ' miles away, ' : '') + (c[4] ? `${c[4]} holes mapped` : 'outline only, greens to place') });
+const fromUK = (c, d) => ({ id: c[0], name: c[1], at: [c[2], c[3]], bbox: [c[3] - .012, c[2] - .02, c[3] + .012, c[2] + .02], sub: (d != null ? (d / 1609.34).toFixed(1) + ' miles away, ' : c[5] ? (c[6] ? c[6].split('; ')[0] + ', ' : '') + c[5] + ', ' : '') + (c[4] ? `${c[4]} holes mapped` : 'outline only, greens to place') });
 let found = [];
 function showFound(msg) {
   const el = $('#found'); if (!el) return;
@@ -128,7 +128,7 @@ function edit(id) {
   const c = S.courses[id];
   sheet('Course card', `<form class="stack" data-f="course" data-v="${esc(id)}">${c.check ? '<p class="soft">Websites disagree on this course’s ratings. Check rating and slope against the card in the clubhouse.</p>' : ''}
    ${c.guess ? '<p class="soft">The map doesn’t hold the full card for this course, so some pars and indexes are guesses. Copy them from the scorecard once and they’re saved.</p>' : ''}
-   ${c.dup ? '<p class="soft">This club has more than one hole with the same number. Check each hole shows the right green.</p>' : ''}
+   ${c.dup ? '<p class="soft">This club has more than one course, and the map doesn’t say which hole belongs to which. Check each hole shows the right green.</p>' : ''}
    ${c.tees.map((t, i) => `<div class="three"><label>Tee<input id="tn${i}" value="${esc(t.name)}"></label><label>Course rating<input id="tr${i}" inputmode="decimal" value="${t.rating ?? ''}"></label><label>Slope<input id="ts${i}" inputmode="numeric" value="${t.slope ?? ''}"></label></div>`).join('')}
    <div class="scroll"><table><thead><tr><th>Hole<th>Par<th>Index${c.tees.map(t => `<th>${esc(t.name)}`).join('')}</tr></thead><tbody>${c.holes.map((h, i) => `<tr><td>${h.n}<td><input id="p${i}" aria-label="Par, hole ${h.n}" inputmode="numeric" value="${h.par}" style="width:48px"><td><input id="s${i}" aria-label="Stroke index, hole ${h.n}" inputmode="numeric" value="${h.si}" style="width:52px">${c.tees.map((t, k) => `<td><input id="y${k}_${i}" aria-label="${esc(t.name)} yards, hole ${h.n}" inputmode="numeric" value="${t.y[i] || ''}" style="width:66px">`).join('')}</tr>`).join('')}</tbody></table></div>
    <button class="big">Save card</button><button type="button" class="big ghost" data-a="addtee" data-v="${esc(id)}">Add another tee</button><button type="button" class="big ghost" data-a="refetch" data-v="${esc(id)}">Download the map again</button><button type="button" class="big ghost" data-a="delcourse" data-v="${esc(id)}">Remove course</button></form>`);
@@ -257,7 +257,7 @@ function frame() { // tee at the bottom, green at the top, whatever way the hole
 function tapMap(p) {
   if (placing) {
     const h = hole(), c = course(); h.mine = true;
-    if (placing === 'green') { h.green = { c: p }; placing = 'tee'; if (h.line) h.line[h.line.length - 1] = p; draw(); return; }
+    if (placing === 'green') { const f = c.feats.find(x => x.k === 'green' && G.inside(p, x.g)); h.green = f ? { c: G.centroid(f.g), poly: f.g } : { c: p }; p = h.green.c; placing = 'tee'; if (h.line) h.line[h.line.length - 1] = p; draw(); return; }
     h.line = [p, h.green.c]; h.el = null; placing = null; c.mapped = c.holes.filter(x => x.green).length; put('courses'); toast('Hole saved'); frame(); draw(); return;
   }
   if (greenView) { S.live.pins[S.live.h] = p; put('live'); } else target = p;
@@ -286,7 +286,7 @@ function draw() {
   let y = '', cad = '', hz = '', aim = [], tg = null;
   if (o && h.green) {
     const d = G.fmb(o.p, h.green), moved = l.pins[l.h], pd = G.dist(o.p, pin);
-    y = `<div class="yds" aria-label="Distances to the green"><small>Back</small><div class="e">${U(d.b)}</div><div class="m">${U(moved ? pd : d.m)}</div><small>${moved ? 'Pin' : 'Middle'}</small><div class="e" style="margin-top:3px">${U(d.f)}</div><small>Front</small><small class="src">${o.live ? 'GPS ±' + U(gps.acc) + ' ' + un() : 'From the tee'}</small></div>`;
+    y = `<div class="yds" aria-label="Distances to the green"><small>${d.est ? 'Back, est.' : 'Back'}</small><div class="e">${U(d.b)}</div><div class="m">${U(moved ? pd : d.m)}</div><small>${moved ? 'Pin' : 'Middle'}</small><div class="e" style="margin-top:3px">${U(d.f)}</div><small>${d.est ? 'Front, est.' : 'Front'}</small><small class="src">${o.live ? 'GPS ±' + U(gps.acc) + ' ' + un() : 'From the tee'}</small></div>`;
     tg = target || (!greenView && h.line ? defaultTarget(o.p, h) : null);
     if (tg && G.dist(o.p, tg) < 3) tg = null;
     aim = tg ? [o.p, tg, pin] : [o.p, pin];
