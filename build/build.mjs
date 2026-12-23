@@ -1,4 +1,4 @@
-// Turns OpenStreetMap exports into golf/uk/: index.json plus one small file per course.
+// Turns OpenStreetMap exports into uk/: index.json plus one small file per course.
 // Usage: node build.mjs OUT golf.geojsonseq... -- scenery.geojsonseq...
 import fs from 'fs'; import path from 'path'; import readline from 'readline'; import { createRequire } from 'module';
 const G = createRequire(import.meta.url)('../geo.js');
