@@ -15,6 +15,11 @@ const SEED = [{
 }];
 // Full cards for courses whose map lacks them, by course id.
 const CARDS = {
+  // Alton: nine greens. Ratings are the published 18-hole figures (par 68) scaled to the front nine's par 35. Websites disagree, so check the clubhouse card.
+  w666514487: { name: 'Alton Golf Club', at: [-0.98339, 51.17341],
+    par: [4,4,3,5,3,4,4,4,4], si: [18,4,8,14,12,16,6,10,2],
+    tees: [{ name: 'Yellow', rating: 34.8, slope: 114, y: [280,360,176,472,177,290,360,370,408] },
+      { name: 'White', rating: 35.1, slope: 114, y: [287,374,180,476,181,309,367,374,413] }] },
   w21891133: { name: 'North Hants Golf Club', at: [-0.8381, 51.29365],
     par: [3,4,5,4,4,4,4,3,4,3,4,4,4,4,3,4,5,4], si: [8,4,14,16,2,12,6,18,10,11,5,1,17,7,15,3,13,9],
     tees: [{ name: 'Yellow', rating: 69.9, slope: 119, y: [194,408,480,290,432,366,412,120,416,181,363,427,319,382,151,416,480,413] },
